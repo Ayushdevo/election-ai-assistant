@@ -1,4 +1,4 @@
-# Election AI Assistant
+# Election-AI-Assistant
 
 A production-ready AI-powered web app for election information.
 
