@@ -7,7 +7,7 @@ from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from app.routers import chat, quiz, timeline
-from config import settings
+from app.config import settings
 
 logging.basicConfig(
     level=logging.INFO if not settings.debug else logging.DEBUG,
