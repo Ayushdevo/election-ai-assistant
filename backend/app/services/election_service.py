@@ -1,4 +1,5 @@
 import logging
+import re
 from fastapi import HTTPException
 from app.services.llm_service import get_ai_response
 
@@ -21,22 +22,24 @@ async def get_election_timeline(country: str) -> list[str]:
 async def get_election_quiz(country: str) -> list[dict]:
     try:
         logger.info(f"Generating quiz for {country}")
-        prompt = f"Generate 2-3 multiple choice questions about elections in {country}. Each question should have 4 options (A, B, C, D) and indicate the correct answer. Format: Question: ... Options: A. ... B. ... etc. Answer: A"
+        prompt = f"Generate 2-3 multiple choice questions about elections in {country}. Each question should have 4 options (A, B, C, D) and indicate the correct answer. Put each Question:, A., B., C., D., and Answer: field on its own line and start each question with Question:."
         response = await get_ai_response(prompt)
         questions = []
-        parts = response.split('\n\n')
-        for part in parts[:3]:
-            lines = part.split('\n')
-            if len(lines) < 6:
+        for part in re.split(r"(?im)^Question:[ \t]*", response)[1:]:
+            question = part.splitlines()[0].strip() if part else ""
+            options = re.findall(r"(?im)^[ \t]*([A-D])\.[ \t]+(\S[^\r\n]*)", part)
+            answer = re.search(r"(?im)^[ \t]*Answer:[ \t]*([A-D])[ \t]*\.?[ \t]*$", part)
+            if not question or [letter.upper() for letter, _ in options] != list("ABCD") or not answer:
                 continue
-            question = lines[0].replace('Question: ', '')
-            options = [line.split('. ', 1)[1] for line in lines[1:5] if len(line.split('. ', 1)) > 1]
-            answer = lines[5].split(': ')[1] if len(lines) > 5 else 'A'
             questions.append({
                 "question": question,
-                "options": options,
-                "answer": answer
+                "options": [option.strip() for _, option in options],
+                "answer": answer.group(1).upper(),
             })
+            if len(questions) == 3:
+                break
+        if not questions:
+            raise HTTPException(status_code=502, detail="AI service returned no complete quiz questions")
         logger.info(f"Generated {len(questions)} questions for quiz")
         return questions
     except HTTPException:
