@@ -12,6 +12,8 @@ async def get_election_timeline(country: str) -> list[str]:
         steps = [line.strip('- ').strip() for line in response.split('\n') if line.strip()]
         logger.info(f"Generated {len(steps)} steps for timeline")
         return steps
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error generating timeline for {country}: {e}")
         raise HTTPException(status_code=500, detail="Failed to generate timeline")
@@ -37,6 +39,8 @@ async def get_election_quiz(country: str) -> list[dict]:
             })
         logger.info(f"Generated {len(questions)} questions for quiz")
         return questions
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error generating quiz for {country}: {e}")
         raise HTTPException(status_code=500, detail="Failed to generate quiz")
