@@ -9,7 +9,7 @@ client = AsyncOpenAI(api_key=settings.openai_api_key, timeout=30.0)
 
 async def get_ai_response(prompt: str) -> str:
     try:
-        logger.info(f"Sending prompt to OpenAI: {prompt[:100]}...")
+        logger.info("Sending election request to OpenAI")
         response = await client.chat.completions.create(
             model="gpt-4o-mini",
             messages=[{"role": "user", "content": prompt}],

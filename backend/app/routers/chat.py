@@ -18,7 +18,7 @@ class ChatRequest(BaseModel):
 @limiter.limit("5/minute")
 async def chat(request: Request, chat_req: ChatRequest):
     try:
-        logger.info(f"Chat request for {chat_req.country}: {chat_req.message[:50]}...")
+        logger.info("Received election chat request")
         prompt = f"Answer this question about elections in {chat_req.country}: {chat_req.message}. Provide a short, bullet-point based response."
         response = await get_ai_response(prompt)
         logger.info("Chat response generated")
