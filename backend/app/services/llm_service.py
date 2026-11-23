@@ -1,15 +1,15 @@
 import logging
-from openai import OpenAI, OpenAIError
+from openai import AsyncOpenAI, OpenAIError
 from app.config import settings
 
 logger = logging.getLogger(__name__)
 
-client = OpenAI(api_key=settings.openai_api_key)
+client = AsyncOpenAI(api_key=settings.openai_api_key, timeout=30.0)
 
 async def get_ai_response(prompt: str) -> str:
     try:
         logger.info(f"Sending prompt to OpenAI: {prompt[:100]}...")
-        response = client.chat.completions.create(
+        response = await client.chat.completions.create(
             model="gpt-4o-mini",
             messages=[{"role": "user", "content": prompt}],
             max_tokens=300,
