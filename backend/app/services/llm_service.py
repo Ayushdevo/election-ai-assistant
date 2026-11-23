@@ -1,4 +1,5 @@
 import logging
+from fastapi import HTTPException
 from openai import AsyncOpenAI, OpenAIError
 from app.config import settings
 
@@ -14,9 +15,14 @@ async def get_ai_response(prompt: str) -> str:
             messages=[{"role": "user", "content": prompt}],
             max_tokens=300,
         )
-        result = response.choices[0].message.content.strip()
+        content = response.choices[0].message.content if response.choices else None
+        if not content or not content.strip():
+            raise HTTPException(status_code=502, detail="AI service returned no answer")
+        result = content.strip()
         logger.info("Received response from OpenAI")
         return result
+    except HTTPException:
+        raise
     except OpenAIError as e:
         logger.error(f"OpenAI API error: {e}")
         raise HTTPException(status_code=503, detail="AI service unavailable")
