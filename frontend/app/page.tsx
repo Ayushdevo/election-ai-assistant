@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import CountrySelector from './components/CountrySelector'
 import ChatBox from './components/ChatBox'
 import QuickActions from './components/QuickActions'
+import { createRequestScope } from './request-scope.mjs'
 
 interface Message {
   text: string
@@ -16,69 +17,76 @@ export default function Home() {
   const [messages, setMessages] = useState<Message[]>([])
   const [isTyping, setIsTyping] = useState(false)
 
-  const addMessage = (text: string, isUser: boolean) => {
-    setMessages(prev => [...prev, { text, isUser }])
-  }
+  const [requests] = useState(createRequestScope)
+  useEffect(() => () => requests.cancel(), [requests])
 
   const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 
-  const handleSendMessage = async (message: string) => {
-    addMessage(message, true)
-    setIsTyping(true)
-    try {
-      const res = await fetch(`${API_URL}/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message, country: selectedCountry }),
-      })
-      if (!res.ok) {
-        throw new Error(`HTTP error! status: ${res.status}`)
-      }
-      const data = await res.json()
-      addMessage(data.response, false)
-    } catch (error) {
-      console.error('Chat error:', error)
-      addMessage('Sorry, I encountered an error. Please try again.', false)
-    } finally {
-      setIsTyping(false)
-    }
+  const changeCountry = (country: string) => {
+    if (country === selectedCountry) return
+    requests.cancel()
+    setSelectedCountry(country)
+    setMessages([])
+    setIsTyping(false)
   }
 
-  const handleQuickAction = async (action: string) => {
+  const runRequest = (
+    task: (signal: AbortSignal) => Promise<string>,
+    fallback: string,
+    userMessage?: string,
+  ): boolean => {
+    const request = requests.start()
+    if (!request) return false
+    if (userMessage !== undefined) setMessages(prev => [...prev, { text: userMessage, isUser: true }])
+    setIsTyping(true)
+    const appendReply = (text: string) => {
+      if (requests.isCurrent(request)) setMessages(prev => [...prev, { text, isUser: false }])
+    }
+    void (async () => {
+      try {
+        const text = await task(request.signal)
+        if (typeof text !== 'string' || !text.trim()) throw new Error('Empty response')
+        appendReply(text)
+      } catch {
+        appendReply(fallback)
+      } finally {
+        if (requests.finish(request)) setIsTyping(false)
+      }
+    })()
+    return true
+  }
+
+  const readResponse = async (res: Response) => {
+    if (!res.ok) throw new Error(`HTTP error: ${res.status}`)
+    return res.json()
+  }
+
+  const handleSendMessage = (message: string) => runRequest(async signal => {
+    const result = await readResponse(await fetch(`${API_URL}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, country: selectedCountry }),
+      signal,
+    }))
+    return result.response
+  }, 'Sorry, I encountered an error. Please try again.', message)
+
+  const handleQuickAction = (action: string) => {
+    const country = encodeURIComponent(selectedCountry)
     if (action === 'Timeline') {
-      setIsTyping(true)
-      try {
-        const res = await fetch(`${API_URL}/timeline?country=${selectedCountry}`)
-        if (!res.ok) {
-          throw new Error(`HTTP error! status: ${res.status}`)
-        }
-        const data = await res.json()
+      runRequest(async signal => {
+        const data = await readResponse(await fetch(`${API_URL}/timeline?country=${country}`, { signal }))
         const timelineText = data.steps.map((step: string, index: number) => `${index + 1}. ${step}`).join('\n')
-        addMessage(`Election Timeline for ${selectedCountry}:\n${timelineText}`, false)
-      } catch (error) {
-        console.error('Timeline error:', error)
-        addMessage('Sorry, I couldn\'t fetch the timeline. Please try again.', false)
-      } finally {
-        setIsTyping(false)
-      }
+        return `Election Timeline for ${selectedCountry}:\n${timelineText}`
+      }, "Sorry, I couldn't fetch the timeline. Please try again.")
     } else if (action === 'Quiz') {
-      setIsTyping(true)
-      try {
-        const res = await fetch(`${API_URL}/quiz?country=${selectedCountry}`)
-        if (!res.ok) {
-          throw new Error(`HTTP error! status: ${res.status}`)
-        }
-        const data = await res.json()
-        const quizText = data.questions.map((q: any, index: number) =>
-          `${index + 1}. ${q.question}\n${q.options.map((opt: string, i: number) => `${String.fromCharCode(65 + i)}. ${opt}`).join('\n')}`
+      runRequest(async signal => {
+        const data = await readResponse(await fetch(`${API_URL}/quiz?country=${country}`, { signal }))
+        const quizText = data.questions.map((q: { question: string; options: string[] }, index: number) =>
+          `${index + 1}. ${q.question}\n${q.options.map((opt, i) => `${String.fromCharCode(65 + i)}. ${opt}`).join('\n')}`
         ).join('\n\n')
-        addMessage(`Quiz for ${selectedCountry}:\n${quizText}`, false)
-      } catch (error) {
-        console.error('Quiz error:', error)
-        addMessage('Sorry, I couldn\'t generate the quiz. Please try again.', false)
-      } finally {
-        setIsTyping(false)
-      }
+        return `Quiz for ${selectedCountry}:\n${quizText}`
+      }, "Sorry, I couldn't generate the quiz. Please try again.")
     } else if (action === 'Election Process') {
       handleSendMessage(`Explain the election process in ${selectedCountry}`)
     }
@@ -106,12 +114,13 @@ export default function Home() {
           >
             Election AI Assistant
           </motion.h1>
-          <CountrySelector selectedCountry={selectedCountry} onCountryChange={setSelectedCountry} />
+          <CountrySelector selectedCountry={selectedCountry} onCountryChange={changeCountry} />
         </div>
+        <p className="text-sm text-white/75 mb-3">Changing country starts a new conversation.</p>
         <div className="h-96 mb-6">
-          <ChatBox messages={messages} onSendMessage={handleSendMessage} isTyping={isTyping} />
+          <ChatBox key={selectedCountry} messages={messages} onSendMessage={handleSendMessage} isTyping={isTyping} />
         </div>
-        <QuickActions onAction={handleQuickAction} />
+        <QuickActions onAction={handleQuickAction} disabled={isTyping} />
       </motion.div>
     </motion.div>
   )

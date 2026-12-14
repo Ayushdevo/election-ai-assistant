@@ -12,7 +12,7 @@ interface Message {
 
 interface ChatBoxProps {
   messages: Message[]
-  onSendMessage: (message: string) => void
+  onSendMessage: (message: string) => boolean
   isTyping: boolean
 }
 
@@ -28,10 +28,7 @@ export default function ChatBox({ messages, onSendMessage, isTyping }: ChatBoxPr
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (input.trim()) {
-      onSendMessage(input)
-      setInput('')
-    }
+    if (!isTyping && input.trim() && onSendMessage(input)) setInput('')
   }
 
   return (
@@ -62,6 +59,7 @@ export default function ChatBox({ messages, onSendMessage, isTyping }: ChatBoxPr
           />
           <motion.button
             type="submit"
+            disabled={isTyping || !input.trim()}
             className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-3 rounded-r-lg transition-colors"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
