@@ -2,17 +2,13 @@ import logging
 from fastapi import APIRouter, HTTPException, Request
 from slowapi import Limiter
 from slowapi.util import get_remote_address
-from pydantic import BaseModel
+from app.schemas import ChatRequest
 from app.services.llm_service import get_ai_response
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
 limiter = Limiter(key_func=get_remote_address)
-
-class ChatRequest(BaseModel):
-    message: str
-    country: str
 
 @router.post("/chat")
 @limiter.limit("5/minute")
