@@ -1,4 +1,5 @@
 import logging
+from app.schemas import Country
 from fastapi import APIRouter, Query, HTTPException, Request
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -11,7 +12,7 @@ limiter = Limiter(key_func=get_remote_address)
 
 @router.get("/quiz")
 @limiter.limit("3/minute")
-async def quiz(request: Request, country: str = Query(...)):
+async def quiz(request: Request, country: Country = Query(...)):
     try:
         logger.info(f"Quiz request for {country}")
         questions = await generate_quiz(country)
