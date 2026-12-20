@@ -11,11 +11,11 @@ export function createRequestScope() {
     },
     /** @param {AbortController} request */
     isCurrent(request) {
-      return active === request
+      return active !== null && active === request
     },
     /** @param {AbortController} request */
     finish(request) {
-      if (active !== request) return false
+      if (active === null || active !== request) return false
       active = null
       return true
     },

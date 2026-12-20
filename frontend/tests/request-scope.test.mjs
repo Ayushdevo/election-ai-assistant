@@ -23,3 +23,16 @@ test('changing country cancels stale work without clearing a new request', () =>
   assert.equal(requests.isCurrent(current), true)
   assert.equal(current.signal.aborted, false)
 })
+
+
+test('the empty slot is never a valid request handle', () => {
+  const requests = createRequestScope()
+  assert.equal(requests.isCurrent(null), false)
+  assert.equal(requests.finish(null), false)
+  const pending = requests.start()
+  assert.equal(requests.finish(null), false)
+  assert.equal(requests.isCurrent(pending), true)
+  requests.cancel()
+  assert.equal(requests.isCurrent(null), false)
+  assert.equal(requests.finish(null), false)
+})
