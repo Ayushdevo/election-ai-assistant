@@ -2,6 +2,7 @@ import logging
 import re
 from fastapi import HTTPException
 from app.services.llm_service import get_ai_response
+from app.services.response_parsers import parse_timeline
 
 logger = logging.getLogger(__name__)
 
@@ -10,7 +11,9 @@ async def get_election_timeline(country: str) -> list[str]:
         logger.info(f"Generating timeline for {country}")
         prompt = f"Provide a concise timeline of the election process in {country}. List the main steps in bullet points, short and clear."
         response = await get_ai_response(prompt)
-        steps = [line.strip('- ').strip() for line in response.split('\n') if line.strip()]
+        steps = parse_timeline(response)
+        if not steps:
+            raise HTTPException(status_code=502, detail="AI service returned no timeline steps")
         logger.info(f"Generated {len(steps)} steps for timeline")
         return steps
     except HTTPException:
