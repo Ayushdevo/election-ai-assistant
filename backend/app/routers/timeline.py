@@ -3,6 +3,7 @@ from fastapi import APIRouter, Query, HTTPException, Request
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from app.services.election_service import get_election_timeline
+from app.schemas import CountryQuery
 
 logger = logging.getLogger(__name__)
 
@@ -11,9 +12,10 @@ limiter = Limiter(key_func=get_remote_address)
 
 @router.get("/timeline")
 @limiter.limit("3/minute")
-async def timeline(request: Request, country: str = Query(...)):
+async def timeline(request: Request, country: CountryQuery):
     try:
-        logger.info(f"Timeline request for {country}")
+        country = country.strip()
+        logger.info("Received timeline request")
         steps = await get_election_timeline(country)
         return {"steps": steps}
     except HTTPException:
