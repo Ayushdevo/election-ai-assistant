@@ -1,0 +1,18 @@
+'''Validate bounded election education request payloads.'''
+from pydantic import BaseModel, Field, field_validator
+
+MAX_COUNTRY_LENGTH = 100
+MAX_MESSAGE_LENGTH = 2000
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=MAX_MESSAGE_LENGTH)
+    country: str = Field(min_length=1, max_length=MAX_COUNTRY_LENGTH)
+
+    @field_validator("country", "message")
+    @classmethod
+    def nonblank(cls, value):
+        value = value.strip()
+        if not value:
+            raise ValueError("must contain non-whitespace text")
+        return value
