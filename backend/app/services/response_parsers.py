@@ -1,5 +1,6 @@
 """Deterministic parsing helpers for election education provider output."""
 import re
+from unicodedata import normalize
 
 
 def parse_timeline(response: str) -> list[str]:
@@ -13,7 +14,7 @@ def parse_timeline(response: str) -> list[str]:
 
 def parse_quiz(response: str) -> list[dict]:
     questions, seen = [], set()
-    for part in re.split(r"(?im)^Question:[ \t]*", response)[1:]:
+    for part in re.split(r"(?im)^[ \t]*Question:[ \t]*", response)[1:]:
         question = part.splitlines()[0].strip() if part else ""
         options = re.findall(r"(?im)^[ \t]*([A-D])\.[ \t]+(\S[^\r\n]*)", part)
         answer_fields = re.findall(r"(?im)^[ \t]*Answer:[ \t]*(.*)$", part)
@@ -21,8 +22,8 @@ def parse_quiz(response: str) -> list[dict]:
             continue
         answer = re.fullmatch(r"([A-D])\.?", answer_fields[0].strip(), re.I)
         choices = [option.strip() for _, option in options]
-        normalized = {" ".join(choice.split()).casefold() for choice in choices}
-        key = " ".join(question.split()).casefold()
+        normalized = {" ".join(normalize("NFKC", choice).split()).casefold() for choice in choices}
+        key = " ".join(normalize("NFKC", question).split()).casefold()
         if not answer or len(normalized) != 4 or key in seen:
             continue
         seen.add(key)
