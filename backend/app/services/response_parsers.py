@@ -3,6 +3,19 @@ import re
 from unicodedata import normalize
 
 
+def extract_complete_answer(response) -> str:
+    choices = getattr(response, "choices", None)
+    if not isinstance(choices, (list, tuple)) or not choices:
+        raise ValueError("AI service returned no answer")
+    choice = choices[0]
+    if getattr(choice, "finish_reason", None) != "stop":
+        raise ValueError("AI service returned an incomplete answer")
+    content = getattr(getattr(choice, "message", None), "content", None)
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError("AI service returned no answer")
+    return content.strip()
+
+
 def parse_timeline(response: str) -> list[str]:
     steps = []
     for line in response.splitlines():
