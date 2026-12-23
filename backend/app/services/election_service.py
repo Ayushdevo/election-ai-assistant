@@ -7,7 +7,7 @@ logger = logging.getLogger(__name__)
 
 async def get_election_timeline(country: str) -> list[str]:
     try:
-        logger.info(f"Generating timeline for {country}")
+        logger.info("Generating election timeline")
         prompt = f"Provide a concise timeline of the election process in {country}. List the main steps in bullet points, short and clear."
         response = await get_ai_response(prompt)
         steps = parse_timeline(response)
@@ -18,12 +18,12 @@ async def get_election_timeline(country: str) -> list[str]:
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error generating timeline for {country}: {e}")
+        logger.error("Error generating timeline: %s", type(e).__name__)
         raise HTTPException(status_code=500, detail="Failed to generate timeline")
 
 async def get_election_quiz(country: str) -> list[dict]:
     try:
-        logger.info(f"Generating quiz for {country}")
+        logger.info("Generating election quiz")
         prompt = f"Generate 2-3 multiple choice questions about elections in {country}. Each question should have 4 options (A, B, C, D) and indicate the correct answer. Put each Question:, A., B., C., D., and Answer: field on its own line and start each question with Question:."
         response = await get_ai_response(prompt)
         questions = parse_quiz(response)
@@ -34,5 +34,5 @@ async def get_election_quiz(country: str) -> list[dict]:
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error generating quiz for {country}: {e}")
+        logger.error("Error generating quiz: %s", type(e).__name__)
         raise HTTPException(status_code=500, detail="Failed to generate quiz")

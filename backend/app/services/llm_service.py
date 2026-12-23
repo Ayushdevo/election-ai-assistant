@@ -25,8 +25,8 @@ async def get_ai_response(prompt: str) -> str:
     except HTTPException:
         raise
     except OpenAIError as e:
-        logger.error(f"OpenAI API error: {e}")
+        logger.error("OpenAI API error: %s", type(e).__name__)
         raise HTTPException(status_code=503, detail="AI service unavailable")
     except Exception as e:
-        logger.error(f"Unexpected error in get_ai_response: {e}")
+        logger.error("Unexpected error in get_ai_response: %s", type(e).__name__)
         raise HTTPException(status_code=500, detail="Internal server error")

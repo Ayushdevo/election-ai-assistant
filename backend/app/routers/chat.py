@@ -22,5 +22,5 @@ async def chat(request: Request, chat_req: ChatRequest):
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error in chat endpoint: {e}")
+        logger.error("Error in chat endpoint: %s", type(e).__name__)
         raise HTTPException(status_code=500, detail="Chat service error")
